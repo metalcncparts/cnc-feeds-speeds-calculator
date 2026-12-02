@@ -2,7 +2,7 @@
 
 A free, single-file CNC machining calculator: spindle speed, feed rate and chip load for 9 common materials, an ISO 2768 general-tolerance helper, a shaft/hole fit checker, and a material weight estimator. Works fully offline — no dependencies, no sign-up.
 
-Built by [Gazfull — precision CNC machining](https://www.metalcncparts.com/). Choosing a material? See the [CNC materials guide](https://www.metalcncparts.com/materials/).
+Built by [Gazfull — Metal CNC Parts](https://www.metalcncparts.com/), a precision CNC machining manufacturer.
 
 ## Suggested repository settings
 
