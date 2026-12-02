@@ -58,6 +58,16 @@
   footer{background:var(--navy);color:#c6d4e2;padding:26px 20px;margin-top:26px;font-size:14px}
   footer a{color:#fff;font-weight:600;text-decoration:none;border-bottom:1px solid var(--accent)}
   footer a:hover{color:var(--accent)}
+  .article{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px 30px;box-shadow:0 1px 3px rgba(14,34,51,.06);margin-top:18px}
+  .article h2{font-size:24px;margin-bottom:6px}
+  .article h3{font-size:17px;color:var(--navy);margin:22px 0 8px}
+  .article p{font-size:15px;margin:10px 0;color:var(--ink)}
+  .article ul,.article ol{margin:8px 0 12px 22px;font-size:15px}
+  .article li{margin:5px 0}
+  .article a{color:var(--teal);font-weight:600}
+  .article code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#f2f7f9;padding:1px 6px;border-radius:4px;font-size:13.5px}
+  .article .cta{background:#fbf6ef;border:1px solid #f0dfc9;border-radius:8px;padding:16px 18px;margin-top:20px}
+
   .footgrid{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center}
   .disclaimer{font-size:12.5px;color:#8fa5ba;margin-top:12px;max-width:760px}
   @media (max-width:820px){.grid{grid-template-columns:1fr}.results{grid-template-columns:1fr 1fr}}
@@ -201,6 +211,64 @@
     </div>
   </div>
 </main>
+<section class="wrap">
+  <article class="article">
+    <h2>CNC Feeds and Speeds, Explained: How to Use This Calculator and Get the Numbers Right</h2>
+    <p>Every CNC program comes down to two numbers: how fast the spindle turns, and how fast the tool moves through the material. Get them right and the part cuts cleanly, tools last, and cycle times stay predictable. Get them wrong and you pay for it in chatter marks, broken end mills, burnt edges, or parts that measure out of tolerance. This guide explains the thinking behind the four tools on this page — feeds and speeds, ISO 2768 general tolerances, shaft/hole fits, and material weight — so the numbers you take away are ones you can defend.</p>
+
+    <h3>Surface speed first: RPM comes from the material, not the machine</h3>
+    <p>The starting point is <b>surface speed</b> (Vc), measured in metres per minute. It describes how fast the cutting edge travels through the material, and it depends mostly on the workpiece material and the tool material. Carbide in 6061 aluminum happily runs at 250–350 m/min; the same tool in Grade 5 titanium wants 45–95 m/min, because titanium conducts heat poorly and concentrates it at the cutting edge.</p>
+    <p>Spindle speed follows from surface speed and tool diameter:</p>
+    <p><code>RPM = (Vc × 1000) / (π × D)</code> &nbsp;where D is tool diameter in millimetres.</p>
+    <p>This is why small tools spin fast: a 6 mm end mill at 250 m/min needs about 13,300 RPM, while a 20 mm cutter at the same surface speed needs only about 4,000 RPM. The calculator does this conversion for you, in metric or imperial, for nine common materials.</p>
+
+    <h3>Chip load: the number that decides tool life</h3>
+    <p>Feed rate is built from <b>chip load</b> — how much material each tooth bites per revolution:</p>
+    <p><code>Feed (mm/min) = RPM × number of flutes × chip load per tooth</code></p>
+    <p>Chip load is where beginners most often go wrong. Too light, and the tool rubs instead of cutting: heat builds, edges dull, and stainless steel work-hardens under the tool. Too heavy, and teeth chip or the tool deflects, leaving tapered walls and poor finish. The calculator uses conservative starting chip loads scaled by tool diameter, with separate values for roughing (material removal) and finishing (surface quality). Treat them as a starting point: increase in small steps while watching chip shape and listening to the cut — short, curled, evenly coloured chips mean the tool is shearing; dust or long stringy chips mean it is not.</p>
+
+    <h3>Roughing vs finishing: two different jobs</h3>
+    <ul>
+      <li><b>Roughing</b> removes bulk material. Use the higher chip load, deeper axial cuts, and leave 0.2–0.5 mm of stock for the finishing pass.</li>
+      <li><b>Finishing</b> defines size and surface. Use the lighter chip load, a fresh or dedicated tool, and a constant-engagement toolpath so the wall does not show witness lines.</li>
+    </ul>
+    <p>Running a finishing pass with roughing parameters is the fastest way to scrap a nearly finished part. The operation selector in the calculator switches surface speed and chip load together so the two passes stay consistent.</p>
+
+    <h3>Material notes that change the numbers</h3>
+    <ul>
+      <li><b>6061 / 7075 aluminum:</b> fast and forgiving. Watch for built-up edge at low surface speeds; sharp, polished flutes help.</li>
+      <li><b>304 / 316L stainless:</b> work-hardens if the tool dwells or rubs. Keep the chip load honest and avoid pausing in the cut.</li>
+      <li><b>C360 brass:</b> free-machining and fast; excellent for fittings and threaded hardware.</li>
+      <li><b>C110 copper:</b> soft and gummy; sharp tools and steady feed prevent tearing, and conductivity is the reason you chose it.</li>
+      <li><b>Grade 5 titanium:</b> low surface speed, generous coolant, rigid setups. Heat is the enemy — it stays at the edge instead of leaving with the chip.</li>
+      <li><b>PEEK:</b> machines like a firm plastic but softens with heat; sharp tools and air blast keep edges clean.</li>
+    </ul>
+
+    <h3>ISO 2768: tolerances for dimensions you did not tolerance</h3>
+    <p>No drawing tolerances every dimension. ISO 2768 fills the gaps with general tolerance classes: <b>f</b> (fine), <b>m</b> (medium), <b>c</b> (coarse), and <b>v</b> (very coarse). For a 30–120 mm dimension, class m allows ±0.3 mm, class f ±0.15 mm, class c ±0.8 mm, and class v ±1.5 mm. Class m is the sensible default for most machined parts. Specify class f only where function needs it — applied everywhere, it raises the cost of features nobody measures. The tolerance helper above returns the ISO 2768 band for any dimension and class, so you can see what your general tolerance block actually promises before you release the drawing.</p>
+
+    <h3>Fits: clearance, transition, and interference</h3>
+    <p>When a shaft meets a hole, the relationship between their size limits decides the fit. If the smallest hole is still larger than the largest shaft, the fit always clears. If the largest hole is smaller than the smallest shaft, it always interferes — a press fit. Anything in between is a transition fit, where some assemblies will be snug and some loose. Bearing seats, dowel locations, and press-fit bushings all live in this territory, and a few microns of tolerance allocation decide whether assembly is a slip, a press, or a fight. The fit checker compares your shaft and hole limits and tells you which case you are in before metal is cut.</p>
+
+    <h3>Weight estimation: density does the heavy lifting</h3>
+    <p>Part weight is volume multiplied by density, and density is the fastest way to compare material choices. 6061 aluminum at 2.70 g/cm³ weighs about a third of 304 stainless at 8.0 g/cm³ in the same geometry; Grade 5 titanium at 4.43 g/cm³ delivers high strength at roughly half the density of stainless; unfilled PEEK at 1.30 g/cm³ keeps insulating parts light. The estimator above takes a simple block or cylinder volume and returns mass for the selected material — useful for shipping estimates, inertia checks, and early material trade-offs.</p>
+
+    <h3>Before you cut: a short checklist</h3>
+    <ol>
+      <li>Surface speed chosen for the material and tool, not copied from the last job</li>
+      <li>Chip load high enough to shear, not rub — especially in stainless</li>
+      <li>Roughing and finishing passes separated, with stock left for finishing</li>
+      <li>General tolerance class stated, tight tolerances only on functional features</li>
+      <li>Fits checked at worst-case limits, not just nominal sizes</li>
+      <li>Weight estimated before material is ordered, not after</li>
+    </ol>
+
+    <div class="cta">
+      <p><b>Need parts made, not just calculated?</b> <a href="https://www.metalcncparts.com/">Metal CNC Parts</a> produces custom components to customer drawings — 3/5-axis milling, turning, mill-turn, Swiss turning, and Wire EDM — with tolerances to ±0.005 mm verified by CMM and optical measurement. There is no minimum order, turnaround is 3–5 days, and every quote includes a free DFM review within 24 hours. Send your STEP file and drawing through <a href="https://www.metalcncparts.com/">Metal CNC Parts</a> and get manufacturability feedback with your pricing.</p>
+    </div>
+  </article>
+</section>
+
 
 <footer>
   <div class="wrap">
