@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CNC Feeds &amp; Speeds + Tolerance Calculator — Gazfull</title>
+<meta name="description" content="Free CNC feeds and speeds calculator with ISO 2768 tolerance helper, shaft/hole fit checker and material weight estimator. Built by Gazfull, precision CNC machining.">
+<style>
+  :root{
+    --navy:#0e2233; --navy2:#16334d; --accent:#e8762d; --teal:#1b7f7a;
+    --bg:#eef2f5; --card:#ffffff; --ink:#1c2b38; --muted:#5b6b7a; --line:#d8e1e9;
+    --good:#1b7f7a; --warn:#b8860b; --bad:#b03a2e; --radius:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  header{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:28px 20px 22px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .brand .mark{width:40px;height:40px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#fff}
+  .brand .name{font-size:22px;font-weight:700;letter-spacing:.4px}
+  .brand .tag{font-size:12px;color:#b9c9d8;text-transform:uppercase;letter-spacing:1.4px}
+  h1{font-size:clamp(22px,4vw,32px);font-weight:700;margin:6px 0 6px}
+  .sub{color:#c6d4e2;max-width:720px;font-size:15px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+  .toggle{display:inline-flex;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:3px}
+  .toggle button{border:0;background:transparent;color:#dbe7f2;padding:6px 16px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600}
+  .toggle button.active{background:var(--accent);color:#fff}
+  .toolbar .hint{font-size:13px;color:#b9c9d8}
+  main{padding:22px 0 8px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 1px 3px rgba(14,34,51,.06)}
+  .card.full{grid-column:1/-1}
+  h2{font-size:18px;margin-bottom:4px;color:var(--navy)}
+  h2 .num{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;align-items:center;justify-content:center;margin-right:8px;vertical-align:2px}
+  .card p.desc{font-size:13.5px;color:var(--muted);margin-bottom:14px}
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 5px}
+  select,input[type=number]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:#fbfdfe;color:var(--ink)}
+  select:focus,input:focus{outline:2px solid var(--teal);outline-offset:0;border-color:var(--teal)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .results{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .res{background:#f2f7f9;border:1px solid var(--line);border-radius:8px;padding:12px}
+  .res .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .res .v{font-size:22px;font-weight:700;color:var(--navy);margin-top:2px}
+  .res .v small{font-size:13px;font-weight:600;color:var(--muted)}
+  .res .alt{font-size:12.5px;color:var(--muted)}
+  .formula{background:#fbf6ef;border:1px solid #f0dfc9;border-radius:8px;padding:12px 14px;font-size:13.5px;margin-top:14px;color:#5a4632}
+  .formula code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(232,118,45,.1);padding:1px 5px;border-radius:4px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:10px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{background:#f2f7f9;color:var(--navy);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  tr:last-child td{border-bottom:0}
+  .fitbox{margin-top:14px;border-radius:8px;padding:12px 14px;font-size:14.5px;border:1px solid var(--line);background:#f2f7f9}
+  .fitbox b{color:var(--navy)}
+  .fitbox.clearance{border-color:#bfe0dc;background:#eef7f6}
+  .fitbox.interference{border-color:#f0c9c2;background:#fdf1ef}
+  .fitbox.transition{border-color:#eed9a8;background:#fdf8ec}
+  .note{font-size:12.5px;color:var(--muted);margin-top:10px}
+  footer{background:var(--navy);color:#c6d4e2;padding:26px 20px;margin-top:26px;font-size:14px}
+  footer a{color:#fff;font-weight:600;text-decoration:none;border-bottom:1px solid var(--accent)}
+  footer a:hover{color:var(--accent)}
+  .footgrid{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center}
+  .disclaimer{font-size:12.5px;color:#8fa5ba;margin-top:12px;max-width:760px}
+  @media (max-width:820px){.grid{grid-template-columns:1fr}.results{grid-template-columns:1fr 1fr}}
+  @media (max-width:480px){.results,.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="mark">G</div>
+      <div>
+        <div class="name">GAZFULL</div>
+        <div class="tag">Precision CNC Machining</div>
+      </div>
+    </div>
+    <h1>CNC Feeds &amp; Speeds + Tolerance Calculator</h1>
+    <p class="sub">Spindle speed, feed rate and chip load for common CNC materials — plus an ISO 2768 tolerance helper, a shaft/hole fit checker and a material weight estimator. Free, works offline, no sign-up.</p>
+    <div class="toolbar">
+      <div class="toggle" role="group" aria-label="Unit system">
+        <button id="btnMetric" class="active" type="button">Metric (mm)</button>
+        <button id="btnImperial" type="button">Imperial (inch)</button>
+      </div>
+      <span class="hint">Switch units any time — inputs convert automatically.</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="grid">
+
+      <!-- 1. Feeds & speeds -->
+      <section class="card full" id="feeds">
+        <h2><span class="num">1</span>Feeds &amp; Speeds Calculator</h2>
+        <p class="desc">Carbide end-mill starting points for milling. Cutting speeds are typical published ranges — always confirm against your tool manufacturer's data and adjust for machine rigidity, coolant and tool condition.</p>
+        <div class="row2">
+          <div>
+            <label for="material">Material</label>
+            <select id="material"></select>
+            <label for="operation">Operation</label>
+            <select id="operation">
+              <option value="roughing">Roughing</option>
+              <option value="finishing">Finishing</option>
+            </select>
+          </div>
+          <div>
+            <label for="diameter">Tool diameter (<span id="diaUnit">mm</span>)</label>
+            <input type="number" id="diameter" value="6" min="0.1" step="any">
+            <label for="flutes">Number of flutes (teeth)</label>
+            <input type="number" id="flutes" value="2" min="1" max="12" step="1">
+          </div>
+        </div>
+
+        <div class="results">
+          <div class="res"><div class="k">Spindle speed</div><div class="v" id="outRpm">—</div><div class="alt" id="outRpmAlt"></div></div>
+          <div class="res"><div class="k">Feed rate</div><div class="v" id="outFeed">—</div><div class="alt" id="outFeedAlt"></div></div>
+          <div class="res"><div class="k">Chip load per tooth</div><div class="v" id="outChip">—</div><div class="alt" id="outChipAlt"></div></div>
+          <div class="res"><div class="k">Surface speed used</div><div class="v" id="outVc">—</div><div class="alt" id="outVcAlt"></div></div>
+        </div>
+
+        <div class="formula">
+          <strong>Formulas:</strong>
+          <code>RPM = (Vc × 1000) / (π × D)</code> &nbsp;
+          <code>Feed = RPM × flutes × chip load</code> &nbsp;
+          <code>SFM = Vc × 3.281</code> &nbsp;
+          <code>IPM = feed (mm/min) ÷ 25.4</code><br>
+          Vc = cutting (surface) speed in m/min, D = tool diameter in mm. Chip load scales with tool diameter per material group.
+        </div>
+
+        <h2 style="margin-top:20px;font-size:16px">Typical cutting-speed ranges used (carbide end mills)</h2>
+        <table>
+          <thead><tr><th>Material</th><th>Roughing Vc</th><th>Finishing Vc</th><th>Density (g/cm³)</th></tr></thead>
+          <tbody id="matTable"></tbody>
+        </table>
+        <p class="note">Ranges are typical published starting points for carbide tooling with coolant. Reduce Vc by 30–50% for HSS tools, long tool overhang, or unstable setups.</p>
+      </section>
+
+      <!-- 2. Tolerance helper -->
+      <section class="card" id="tolerance">
+        <h2><span class="num">2</span>ISO 2768 Tolerance Helper</h2>
+        <p class="desc">General tolerances for linear dimensions (ISO 2768-1). Enter a nominal size and class to see the allowable deviation.</p>
+        <label for="nomDim">Nominal dimension (mm)</label>
+        <input type="number" id="nomDim" value="25" min="0.5" max="4000" step="any">
+        <label for="tolClass">Tolerance class</label>
+        <select id="tolClass">
+          <option value="f">f — fine</option>
+          <option value="m" selected>m — medium</option>
+          <option value="c">c — coarse</option>
+          <option value="v">v — very coarse</option>
+        </select>
+        <div class="results" style="grid-template-columns:1fr">
+          <div class="res"><div class="k">Allowable deviation</div><div class="v" id="outTol">—</div><div class="alt" id="outTolRange"></div></div>
+        </div>
+        <p class="note">ISO 2768 applies where no individual tolerance is indicated on the drawing. For fits and critical features, specify explicit tolerances.</p>
+      </section>
+
+      <!-- 3. Fit checker -->
+      <section class="card" id="fit">
+        <h2><span class="num">3</span>Shaft / Hole Fit Checker</h2>
+        <p class="desc">Enter the size ranges of the hole and shaft (same unit, e.g. mm) to see whether the fit is clearance, transition or interference.</p>
+        <div class="row2">
+          <div>
+            <label for="holeMin">Hole min</label>
+            <input type="number" id="holeMin" value="10.000" step="any">
+            <label for="holeMax">Hole max</label>
+            <input type="number" id="holeMax" value="10.020" step="any">
+          </div>
+          <div>
+            <label for="shaftMin">Shaft min</label>
+            <input type="number" id="shaftMin" value="9.980" step="any">
+            <label for="shaftMax">Shaft max</label>
+            <input type="number" id="shaftMax" value="9.990" step="any">
+          </div>
+        </div>
+        <div class="fitbox" id="fitResult">—</div>
+        <p class="note">Clearance = hole − shaft. Minimum clearance uses hole-min minus shaft-max; maximum clearance uses hole-max minus shaft-min.</p>
+      </section>
+
+      <!-- 4. Weight estimator -->
+      <section class="card full" id="weight">
+        <h2><span class="num">4</span>Material Weight Estimator</h2>
+        <p class="desc">Mass = volume × density. Enter part volume (from your CAD mass properties) and pick a material.</p>
+        <div class="row2">
+          <div>
+            <label for="volume">Volume (cm³)</label>
+            <input type="number" id="volume" value="10" min="0" step="any">
+          </div>
+          <div>
+            <label for="weightMat">Material</label>
+            <select id="weightMat"></select>
+          </div>
+        </div>
+        <div class="results">
+          <div class="res"><div class="k">Mass</div><div class="v" id="outMass">—</div><div class="alt" id="outMassAlt"></div></div>
+          <div class="res"><div class="k">Density used</div><div class="v" id="outDensity">—</div><div class="alt">g/cm³</div></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footgrid">
+      <div>Built by <a href="https://www.metalcncparts.com/">Metal CNC Parts — precision CNC machining by Gazfull</a></div>
+      <div>Choosing a material? See our <a href="https://www.metalcncparts.com/materials/">CNC materials guide</a></div>
+    </div>
+    <p class="disclaimer">Disclaimer: all values on this page are typical starting points for carbide tooling and must be verified against your tool manufacturer's recommendations, machine capability and material condition before production use. Gazfull accepts no liability for results obtained from these starting values.</p>
+  </div>
+</footer>
+
+<script>
+/*CORE-START*/
+var MATERIALS = {
+  alu6061:  {name:"6061 Aluminum",        vcR:250, vcF:350, vcRangeR:"200–300", vcRangeF:"300–450", kR:0.0120, kF:0.0070, density:2.70},
+  alu7075:  {name:"7075 Aluminum",        vcR:220, vcF:320, vcRangeR:"180–260", vcRangeF:"260–380", kR:0.0110, kF:0.0065, density:2.81},
+  ss304:    {name:"304 Stainless Steel",  vcR:120, vcF:160, vcRangeR:"90–150",  vcRangeF:"130–190", kR:0.0060, kF:0.0035, density:8.00},
+  ss316l:   {name:"316L Stainless Steel", vcR:110, vcF:150, vcRangeR:"80–140",  vcRangeF:"120–180", kR:0.0055, kF:0.0032, density:8.00},
+  brass360: {name:"C360 Brass",           vcR:180, vcF:250, vcRangeR:"150–220", vcRangeF:"220–300", kR:0.0100, kF:0.0060, density:8.50},
+  copper110:{name:"C110 Copper",          vcR:150, vcF:200, vcRangeR:"120–180", vcRangeF:"180–240", kR:0.0080, kF:0.0050, density:8.94},
+  ti6al4v:  {name:"Grade 5 Titanium (Ti-6Al-4V)", vcR:60, vcF:80, vcRangeR:"45–75", vcRangeF:"65–95", kR:0.0040, kF:0.0025, density:4.43},
+  peek:     {name:"PEEK",                 vcR:180, vcF:250, vcRangeR:"150–220", vcRangeF:"220–300", kR:0.0120, kF:0.0070, density:1.30},
+  mildsteel:{name:"Mild Steel (1018)",    vcR:150, vcF:200, vcRangeR:"120–180", vcRangeF:"180–240", kR:0.0070, kF:0.0040, density:7.85}
+};
+
+function calcFeeds(matKey, diameterMm, flutes, operation){
+  var m = MATERIALS[matKey];
+  if(!m || !(diameterMm > 0) || !(flutes > 0)) return null;
+  var vc = (operation === "finishing") ? m.vcF : m.vcR;              // m/min
+  var k  = (operation === "finishing") ? m.kF  : m.kR;               // chip-load factor
+  var chip = Math.min(diameterMm * k, 0.25);                          // mm/tooth, capped
+  var rpm = (vc * 1000) / (Math.PI * diameterMm);
+  var feed = rpm * flutes * chip;                                     // mm/min
+  return {
+    vc: vc, sfm: vc * 3.28084,
+    rpm: rpm, chipMm: chip, chipIn: chip / 25.4,
+    feedMmMin: feed, feedIpm: feed / 25.4
+  };
+}
+
+/* ISO 2768-1 permissible deviations for linear dimensions (mm).
+   Rows: nominal ranges [>lo, hi]; values are ± deviation per class (null = not defined). */
+var ISO2768_RANGES = [
+  {lo:0.5,  hi:3,    f:0.05, m:0.1,  c:0.2,  v:null},
+  {lo:3,    hi:6,    f:0.05, m:0.1,  c:0.3,  v:0.5},
+  {lo:6,    hi:30,   f:0.1,  m:0.2,  c:0.5,  v:1.0},
+  {lo:30,   hi:120,  f:0.15, m:0.3,  c:0.8,  v:1.5},
+  {lo:120,  hi:400,  f:0.2,  m:0.5,  c:1.2,  v:2.5},
+  {lo:400,  hi:1000, f:0.3,  m:0.8,  c:2.0,  v:4.0},
+  {lo:1000, hi:2000, f:0.5,  m:1.2,  c:3.0,  v:6.0},
+  {lo:2000, hi:4000, f:null, m:2.0,  c:4.0,  v:8.0}
+];
+
+function iso2768(nominalMm, cls){
+  if(!(nominalMm >= 0.5 && nominalMm <= 4000)) return null;
+  for(var i = 0; i < ISO2768_RANGES.length; i++){
+    var r = ISO2768_RANGES[i];
+    var inRange = (i === 0) ? (nominalMm >= r.lo && nominalMm <= r.hi)
+                            : (nominalMm > r.lo && nominalMm <= r.hi);
+    if(inRange){
+      var dev = r[cls];
+      if(dev === null || dev === undefined) return {deviation:null, range:r};
+      return {deviation:dev, min:nominalMm - dev, max:nominalMm + dev, range:r};
+    }
+  }
+  return null;
+}
+
+function fitCheck(holeMin, holeMax, shaftMin, shaftMax){
+  var cMin = holeMin - shaftMax;   // tightest condition
+  var cMax = holeMax - shaftMin;   // loosest condition
+  var type = (cMin > 0) ? "clearance" : (cMax < 0 ? "interference" : "transition");
+  return {clearanceMin:cMin, clearanceMax:cMax, type:type};
+}
+
+function weightCalc(volumeCm3, density){
+  var g = volumeCm3 * density;
+  return {grams:g, kg:g / 1000, lb:g / 453.59237};
+}
+/*CORE-END*/
+
+/* ---------- UI wiring ---------- */
+var unitSystem = "metric"; // or "imperial"
+function $(id){ return document.getElementById(id); }
+function fmt(n, d){ return n.toLocaleString("en-US", {minimumFractionDigits:d, maximumFractionDigits:d}); }
+
+function fillMaterialSelects(){
+  var keys = Object.keys(MATERIALS);
+  ["material","weightMat"].forEach(function(id){
+    var sel = $(id); sel.innerHTML = "";
+    keys.forEach(function(k){
+      var o = document.createElement("option"); o.value = k; o.textContent = MATERIALS[k].name; sel.appendChild(o);
+    });
+  });
+  var tb = $("matTable"); tb.innerHTML = "";
+  keys.forEach(function(k){
+    var m = MATERIALS[k];
+    var tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + m.name + "</td><td>" + m.vcRangeR + " m/min</td><td>" + m.vcRangeF + " m/min</td><td>" + m.density.toFixed(2) + "</td>";
+    tb.appendChild(tr);
+  });
+}
+
+function diameterMm(){
+  var v = parseFloat($("diameter").value);
+  if(!(v > 0)) return NaN;
+  return unitSystem === "imperial" ? v * 25.4 : v;
+}
+
+function updateFeeds(){
+  var r = calcFeeds($("material").value, diameterMm(), parseInt($("flutes").value, 10), $("operation").value);
+  if(!r){ ["outRpm","outFeed","outChip","outVc"].forEach(function(id){ $(id).textContent = "—"; }); return; }
+  $("outRpm").innerHTML = fmt(Math.round(r.rpm), 0) + " <small>RPM</small>";
+  $("outRpmAlt").textContent = "D = " + fmt(diameterMm(), 2) + " mm (" + fmt(diameterMm()/25.4, 3) + " in)";
+  if(unitSystem === "metric"){
+    $("outFeed").innerHTML = fmt(Math.round(r.feedMmMin), 0) + " <small>mm/min</small>";
+    $("outFeedAlt").textContent = fmt(r.feedIpm, 1) + " IPM";
+    $("outChip").innerHTML = fmt(r.chipMm, 3) + " <small>mm/tooth</small>";
+    $("outChipAlt").textContent = fmt(r.chipIn, 4) + " in/tooth";
+    $("outVc").innerHTML = fmt(r.vc, 0) + " <small>m/min</small>";
+    $("outVcAlt").textContent = fmt(Math.round(r.sfm), 0) + " SFM";
+  } else {
+    $("outFeed").innerHTML = fmt(r.feedIpm, 1) + " <small>IPM</small>";
+    $("outFeedAlt").textContent = fmt(Math.round(r.feedMmMin), 0) + " mm/min";
+    $("outChip").innerHTML = fmt(r.chipIn, 4) + " <small>in/tooth</small>";
+    $("outChipAlt").textContent = fmt(r.chipMm, 3) + " mm/tooth";
+    $("outVc").innerHTML = fmt(Math.round(r.sfm), 0) + " <small>SFM</small>";
+    $("outVcAlt").textContent = fmt(r.vc, 0) + " m/min";
+  }
+}
+
+function updateTolerance(){
+  var nom = parseFloat($("nomDim").value), cls = $("tolClass").value;
+  var r = iso2768(nom, cls);
+  if(!r){ $("outTol").textContent = "—"; $("outTolRange").textContent = "Nominal size must be 0.5–4000 mm."; return; }
+  if(r.deviation === null){ $("outTol").textContent = "Not defined"; $("outTolRange").textContent = "Class " + cls + " has no value for this size range in ISO 2768-1."; return; }
+  $("outTol").innerHTML = "±" + fmt(r.deviation, 2) + " <small>mm</small>";
+  $("outTolRange").textContent = "Acceptable: " + fmt(r.min, 3) + " – " + fmt(r.max, 3) + " mm (total tolerance " + fmt(r.deviation*2, 2) + " mm)";
+}
+
+function updateFit(){
+  var hMin = parseFloat($("holeMin").value), hMax = parseFloat($("holeMax").value);
+  var sMin = parseFloat($("shaftMin").value), sMax = parseFloat($("shaftMax").value);
+  var box = $("fitResult");
+  if([hMin,hMax,sMin,sMax].some(function(x){ return isNaN(x); })){ box.className = "fitbox"; box.textContent = "Enter all four sizes."; return; }
+  if(hMax < hMin || sMax < sMin){ box.className = "fitbox"; box.textContent = "Max must be greater than or equal to min."; return; }
+  var f = fitCheck(hMin, hMax, sMin, sMax);
+  var label = {clearance:"Clearance fit", interference:"Interference fit", transition:"Transition fit"}[f.type];
+  var desc = {clearance:"the shaft always assembles freely.",
+              interference:"the shaft is always larger than the hole — press/shrink fit.",
+              transition:"may be clearance or slight interference depending on actual sizes."}[f.type];
+  box.className = "fitbox " + f.type;
+  box.innerHTML = "<b>" + label + "</b> — " + desc + "<br>Clearance range: " +
+    fmt(f.clearanceMin, 3) + " to " + fmt(f.clearanceMax, 3) +
+    (f.clearanceMin < 0 ? " (negative = interference of up to " + fmt(Math.abs(f.clearanceMin), 3) + ")" : "");
+}
+
+function updateWeight(){
+  var vol = parseFloat($("volume").value);
+  var m = MATERIALS[$("weightMat").value];
+  if(!(vol >= 0) || !m){ $("outMass").textContent = "—"; return; }
+  var w = weightCalc(vol, m.density);
+  $("outMass").innerHTML = fmt(w.grams, 1) + " <small>g</small>";
+  $("outMassAlt").textContent = fmt(w.kg, 3) + " kg · " + fmt(w.lb, 3) + " lb";
+  $("outDensity").textContent = m.density.toFixed(2);
+}
+
+function setUnits(sys){
+  if(sys === unitSystem) return;
+  var d = parseFloat($("diameter").value);
+  if(d > 0){ $("diameter").value = (sys === "imperial" ? d / 25.4 : d * 25.4).toFixed(3); }
+  unitSystem = sys;
+  $("btnMetric").classList.toggle("active", sys === "metric");
+  $("btnImperial").classList.toggle("active", sys === "imperial");
+  $("diaUnit").textContent = sys === "imperial" ? "inch" : "mm";
+  updateFeeds();
+}
+
+fillMaterialSelects();
+["material","operation","diameter","flutes"].forEach(function(id){ $(id).addEventListener("input", updateFeeds); });
+["nomDim","tolClass"].forEach(function(id){ $(id).addEventListener("input", updateTolerance); });
+["holeMin","holeMax","shaftMin","shaftMax"].forEach(function(id){ $(id).addEventListener("input", updateFit); });
+["volume","weightMat"].forEach(function(id){ $(id).addEventListener("input", updateWeight); });
+$("btnMetric").addEventListener("click", function(){ setUnits("metric"); });
+$("btnImperial").addEventListener("click", function(){ setUnits("imperial"); });
+updateFeeds(); updateTolerance(); updateFit(); updateWeight();
+</script>
+</body>
+</html>
